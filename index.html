@@ -18,9 +18,10 @@
 <div id="info">Trascina per guardarti intorno · rotellina o due dita per avvicinarti · W A S D per muoverti</div>
 <div id="barra">
   <button data-v="stanza">Stanza</button>
-  <button data-v="lavabo">Lavabo</button>
-  <button data-v="vasca">Vasca</button>
+  <button data-v="rame">Tubi in rame</button>
   <button data-v="wc">WC e bidet</button>
+  <button data-v="lavabo">Lavabo</button>
+  <button data-v="doccia">Doccia</button>
 </div>
 <script type="importmap">
 {"imports":{
@@ -54,14 +55,15 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 50);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minDistance = 0.3;
-controls.maxDistance = 3.8;
+controls.maxDistance = 4.5;
 
-// coordinate: x = lunghezza, y = altezza, z negativa = verso la parete delle tubature
+// coordinate: x = lunghezza (0-4 m), y = altezza, z negativa = verso la parete delle tubature (stanza larga 1,20 m)
 const viste = {
-  stanza: [[0.28,1.52,-0.22],[2.35,1.05,-2.65]],
-  lavabo: [[1.70,1.45,-1.80],[0.90,1.10,-3.35]],
-  vasca:  [[1.50,1.60,-1.10],[3.70,1.05,-2.50]],
-  wc:     [[1.60,1.50,-1.30],[2.40,0.95,-3.35]]
+  stanza: [[3.28,1.28,-0.42],[0.90,0.50,-0.90]],
+  rame:   [[1.00,0.62,-0.40],[3.60,1.00,-0.95]],
+  wc:     [[1.85,0.90,-0.10],[2.45,0.70,-1.20]],
+  lavabo: [[1.90,1.20,-0.85],[2.95,0.95,-0.05]],
+  doccia: [[2.85,1.40,-0.35],[3.70,0.90,-0.90]]
 };
 function vai(n){ camera.position.set(...viste[n][0]); controls.target.set(...viste[n][1]); controls.update(); }
 document.querySelectorAll('button').forEach(b => b.onclick = () => vai(b.dataset.v));
@@ -77,12 +79,12 @@ function ridimensiona(){
 addEventListener('resize', ridimensiona); ridimensiona(); vai('stanza');
 
 scene.add(new THREE.HemisphereLight(0xfff0dc, 0x6b4a32, 0.55));
-const sole = new THREE.DirectionalLight(0xffd29a, 4.0);
-sole.position.set(8.0, 4.6, -3.8);
-sole.target.position.set(2.5, 1.0, -2.4);
+const sole = new THREE.DirectionalLight(0xffd29a, 3.0);
+sole.position.set(4.5, 3.5, -6.5);
+sole.target.position.set(2.9, 1.0, -0.8);
 sole.castShadow = true;
 sole.shadow.mapSize.set(2048, 2048);
-Object.assign(sole.shadow.camera, {left:-4, right:4, top:4, bottom:-4, near:0.5, far:14});
+Object.assign(sole.shadow.camera, {left:-4, right:4, top:4, bottom:-4, near:0.5, far:20});
 sole.shadow.bias = -0.0005; sole.shadow.normalBias = 0.02;
 scene.add(sole, sole.target);
 function punto(colore, forza, x, y, z, ombra){
@@ -91,9 +93,9 @@ function punto(colore, forza, x, y, z, ombra){
   if(ombra){ l.castShadow = true; l.shadow.mapSize.set(1024,1024); l.shadow.bias = -0.002; l.shadow.normalBias = 0.03; l.shadow.radius = 4; }
   scene.add(l);
 }
-punto(0xffe2bd, 7.0, 1.55, 2.25, -1.45, true);
-punto(0xffc183, 2.0, 0.45, 2.20, -2.55, false);
-punto(0xcfdcff, 2.0, 3.80, 1.65, -2.50, false);
+punto(0xffe2bd, 2.2, 3.00, 1.45, -0.60, true);
+punto(0xffc183, 0.9, 1.20, 0.70, -0.60, false);
+punto(0xcfdcff, 1.6, 2.95, 1.12, -1.12, false);
 
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
 new GLTFLoader().setDRACOLoader(draco).load('bagno.glb', gltf => {
@@ -107,8 +109,9 @@ new GLTFLoader().setDRACOLoader(draco).load('bagno.glb', gltf => {
   });
   daTogliere.forEach(o => o.removeFromParent());
   scene.add(gltf.scene);
-  const specchio = new Reflector(new THREE.PlaneGeometry(0.522, 0.682), {textureWidth:768, textureHeight:1024, color:0xcfcac2});
-  specchio.position.set(0.90, 1.56, -3.4325);
+  const specchio = new Reflector(new THREE.PlaneGeometry(0.35, 0.33), {textureWidth:768, textureHeight:768, color:0xcfcac2});
+  specchio.position.set(2.95, 1.265, -0.043);
+  specchio.rotation.y = Math.PI;
   scene.add(specchio);
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -121,7 +124,8 @@ new GLTFLoader().setDRACOLoader(draco).load('bagno.glb', gltf => {
 const tasti = {};
 addEventListener('keydown', e => tasti[e.code] = true);
 addEventListener('keyup', e => tasti[e.code] = false);
-const min = new THREE.Vector3(0.14, 0.25, -3.30), max = new THREE.Vector3(3.86, 2.40, -0.14);
+const min = new THREE.Vector3(0.14, 0.25, -1.06), max = new THREE.Vector3(3.86, 1.80, -0.14);
+const soffitto = x => 0.40 + 0.40*x - 0.12; // il tetto è inclinato: da 0,40 m a sinistra a 2,00 m a destra
 const orologio = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const passo = Math.min(orologio.getDelta(), 0.05) * 1.3;
@@ -140,6 +144,7 @@ renderer.setAnimationLoop(() => {
   }
   controls.update();
   camera.position.clamp(min, max);
+  camera.position.y = Math.min(camera.position.y, Math.max(0.28, soffitto(camera.position.x)));
   camera.lookAt(controls.target);
   renderer.render(scene, camera);
 });
